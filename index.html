@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CalcEng New Way of Working — Scrum × Azimuth (PI24)</title>
+<style>
+  :root{
+    --ink:#0f1730; --muted:#4a5573; --line:rgba(255,255,255,.55); --hair:rgba(15,23,48,.08);
+    --blue:#0a3d9e; --blue-2:#2f6bff; --teal:#00a6a6; --violet:#7b5cff; --pink:#ff5fa2; --amber:#c27400; --red:#d93a32; --green:#14915a;
+    --glass:rgba(255,255,255,.42); --glass-strong:rgba(255,255,255,.62); --glass-soft:rgba(255,255,255,.28);
+    --blur:saturate(180%) blur(26px);
+    --radius:24px;
+    --shadow:0 10px 40px rgba(30,40,90,.14), 0 2px 6px rgba(30,40,90,.06);
+    --rim:inset 0 1px 0 rgba(255,255,255,.95), inset 0 -1px 0 rgba(255,255,255,.25), inset 0 0 0 1px rgba(255,255,255,.35);
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;font-family:-apple-system,"SF Pro Display","SF Pro Text",BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:var(--ink);line-height:1.55;-webkit-font-smoothing:antialiased;min-height:100vh;
+    background:#e9eefc;
+    background-image:
+      radial-gradient(1200px 800px at 0% 0%, #c9d8ff 0%, transparent 55%),
+      radial-gradient(900px 700px at 100% 10%, #ffd6ec 0%, transparent 55%),
+      radial-gradient(1000px 900px at 80% 100%, #c8f3ee 0%, transparent 55%),
+      radial-gradient(900px 800px at 10% 90%, #e5dcff 0%, transparent 55%);
+    background-attachment:fixed}
+  /* floating liquid blobs */
+  .blobs{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none}
+  .blobs span{position:absolute;border-radius:50%;filter:blur(60px);opacity:.55;mix-blend-mode:multiply;animation:float 26s ease-in-out infinite}
+  .blobs span:nth-child(1){width:520px;height:520px;background:#7aa2ff;top:-120px;left:-80px}
+  .blobs span:nth-child(2){width:460px;height:460px;background:#ff8cc6;top:18%;right:-120px;animation-delay:-6s;animation-duration:30s}
+  .blobs span:nth-child(3){width:560px;height:560px;background:#5fe0d0;bottom:-180px;left:30%;animation-delay:-12s;animation-duration:34s}
+  .blobs span:nth-child(4){width:380px;height:380px;background:#b39bff;top:45%;left:-100px;animation-delay:-18s}
+  @keyframes float{0%,100%{transform:translate(0,0) scale(1)}33%{transform:translate(60px,-40px) scale(1.08)}66%{transform:translate(-40px,50px) scale(.95)}}
+  @media (prefers-reduced-motion:reduce){.blobs span{animation:none}}
+
+  /* glass primitive */
+  .card,header.hero,nav.toc,table,details,.stage,.callout{
+    background:var(--glass);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);
+    border:1px solid var(--line);box-shadow:var(--shadow),var(--rim)}
+
+  header.hero{margin:28px 5vw 0;padding:46px 48px 42px;border-radius:34px;position:relative;overflow:hidden;background:linear-gradient(135deg,rgba(255,255,255,.55),rgba(255,255,255,.25))}
+  header.hero::before{content:"";position:absolute;inset:-40% -10% auto auto;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(47,107,255,.35),transparent 65%);pointer-events:none}
+  header.hero::after{content:"";position:absolute;left:0;right:0;top:0;height:50%;background:linear-gradient(180deg,rgba(255,255,255,.55),transparent);border-radius:34px 34px 0 0;pointer-events:none}
+  header.hero > *{position:relative;z-index:1}
+  header.hero .tag{display:inline-block;background:rgba(255,255,255,.6);border:1px solid rgba(255,255,255,.9);padding:5px 14px;border-radius:999px;font-size:12px;font-weight:600;letter-spacing:.04em;color:var(--blue);box-shadow:var(--rim)}
+  header.hero h1{margin:16px 0 10px;font-size:clamp(30px,4vw,52px);line-height:1.08;letter-spacing:-.025em;font-weight:800;
+    background:linear-gradient(120deg,#0a3d9e 0%,#2f6bff 35%,#7b5cff 65%,#00a6a6 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
+  header.hero p{margin:0;max-width:920px;color:#2a3557;font-size:17.5px}
+
+  nav.toc{position:sticky;top:14px;z-index:10;margin:18px auto 0;width:max-content;max-width:92vw;padding:6px;border-radius:999px;display:flex;gap:2px;flex-wrap:wrap;justify-content:center;background:rgba(255,255,255,.5)}
+  nav.toc a{font-size:12.5px;font-weight:600;color:#26345c;text-decoration:none;padding:7px 13px;border-radius:999px;transition:all .25s ease}
+  nav.toc a:hover{background:rgba(255,255,255,.85);color:var(--blue-2);box-shadow:0 4px 14px rgba(47,107,255,.18),var(--rim)}
+
+  main{padding:34px 5vw 80px;max-width:1400px;margin:0 auto}
+  section{margin:0 0 48px;scroll-margin-top:80px}
+  h2{font-size:27px;margin:0 0 8px;color:var(--ink);letter-spacing:-.02em;font-weight:750;display:flex;align-items:center}
+  h2 .num{display:inline-grid;place-items:center;width:40px;height:40px;border-radius:14px;margin-right:12px;font-size:16px;font-weight:700;color:#fff;
+    background:linear-gradient(145deg,#5b8cff,#7b5cff);box-shadow:0 6px 18px rgba(91,92,255,.35),inset 0 1px 0 rgba(255,255,255,.6),inset 0 -2px 4px rgba(0,0,0,.12)}
+  h3{font-size:17px;margin:18px 0 8px;letter-spacing:-.01em}
+  .lead{color:var(--muted);margin:0 0 20px;max-width:950px;font-size:15.5px}
+  .card{border-radius:var(--radius);padding:22px 24px;transition:transform .3s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+  .card:hover{transform:translateY(-3px);box-shadow:0 18px 50px rgba(30,40,90,.18),var(--rim);background:var(--glass-strong)}
+  .grid{display:grid;gap:18px}
+  .g2{grid-template-columns:repeat(auto-fit,minmax(340px,1fr))}
+  .g3{grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+  .g4{grid-template-columns:repeat(auto-fit,minmax(230px,1fr))}
+  .principle h4{margin:8px 0 6px;font-size:15.5px;letter-spacing:-.01em}
+  .principle p{margin:0;color:var(--muted);font-size:14px}
+  .principle .ico{font-size:22px;width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:rgba(255,255,255,.7);box-shadow:0 4px 12px rgba(30,40,90,.1),var(--rim)}
+
+  table{width:100%;border-collapse:separate;border-spacing:0;font-size:14px;border-radius:20px;overflow:hidden}
+  .card table{box-shadow:none;background:rgba(255,255,255,.35);border-radius:16px}
+  th,td{padding:11px 13px;vertical-align:top;text-align:left;border-bottom:1px solid var(--hair)}
+  td+td,th+th{border-left:1px solid var(--hair)}
+  tr:last-child td{border-bottom:none}
+  th{background:rgba(255,255,255,.55);font-weight:650;color:#1d2a4f;font-size:13px;letter-spacing:.01em}
+  tr:hover td{background:rgba(255,255,255,.35)}
+  td code,li code,p code{background:rgba(47,107,255,.1);padding:1px 6px;border-radius:6px;font-size:12.5px;color:#1b45a8;font-family:"SF Mono",ui-monospace,Menlo,monospace}
+
+  .pill{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.03em;padding:3px 10px;border-radius:999px;margin:2px 3px 2px 0;white-space:nowrap;border:1px solid rgba(255,255,255,.8);box-shadow:inset 0 1px 0 rgba(255,255,255,.8)}
+  .keep{background:rgba(20,145,90,.14);color:var(--green)} .adjust{background:rgba(255,170,40,.18);color:var(--amber)}
+  .new{background:rgba(47,107,255,.14);color:var(--blue-2)} .stop{background:rgba(217,58,50,.13);color:var(--red)}
+  .legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 14px;font-size:13px;color:var(--muted)}
+
+  /* flow */
+  .flow{display:flex;align-items:stretch;flex-wrap:wrap;margin:8px 0}
+  .stage{flex:1 1 170px;border-radius:22px;padding:16px 15px 14px;position:relative;margin:7px 22px 7px 0;overflow:visible}
+  .stage::before{content:"";position:absolute;left:16px;right:16px;top:0;height:3px;border-radius:0 0 4px 4px;background:var(--c,#2f6bff);box-shadow:0 0 14px var(--c,#2f6bff)}
+  .stage:not(:last-child)::after{content:"›";position:absolute;right:-19px;top:50%;transform:translateY(-50%);width:16px;height:16px;display:grid;place-items:center;color:#6b7aa6;font-size:22px;font-weight:300}
+  .stage .k{font-size:10.5px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:600}
+  .stage .t{font-weight:750;margin:3px 0 7px;letter-spacing:-.01em}
+  .stage ul{margin:0;padding-left:16px;font-size:13px;color:#33405f}
+  .stage.houston{--c:#9b6bff} .stage.jira{--c:#2f6bff} .stage.azi{--c:#00b3a8} .stage.gh{--c:#3b4256} .stage.scrum{--c:#ff9f1c}
+  .gate{display:inline-block;background:rgba(217,58,50,.1);color:var(--red);border:1px solid rgba(217,58,50,.28);border-radius:999px;font-size:10.5px;padding:1px 8px;font-weight:700;letter-spacing:.02em}
+
+  .callout{padding:15px 20px;border-radius:20px;margin:16px 0;font-size:14.5px;position:relative;padding-left:26px;background:rgba(235,242,255,.5)}
+  .callout::before{content:"";position:absolute;left:10px;top:14px;bottom:14px;width:4px;border-radius:4px;background:var(--blue-2);box-shadow:0 0 10px var(--blue-2)}
+  .callout.warn{background:rgba(255,246,228,.55)} .callout.warn::before{background:#ffa31a;box-shadow:0 0 10px #ffa31a}
+  .callout.red{background:rgba(255,236,235,.55)} .callout.red::before{background:var(--red)}
+  .callout.green{background:rgba(232,250,240,.55)} .callout.green::before{background:#18b36b;box-shadow:0 0 10px #18b36b}
+
+  .role{position:relative;overflow:hidden}
+  .role::before{content:"";position:absolute;inset:0 0 auto 0;height:90px;background:linear-gradient(180deg,rgba(47,107,255,.12),transparent);pointer-events:none}
+  .role > *{position:relative}
+  .role h4{margin:0 0 2px;font-size:16.5px;letter-spacing:-.01em}
+  .role .from{font-size:12px;color:var(--blue-2);font-weight:600;margin-bottom:8px}
+  .role ul{margin:6px 0 0;padding-left:18px;font-size:13.5px;color:#2b3656}
+  .role .hat{display:inline-block;font-size:12px;font-weight:600;background:rgba(255,255,255,.7);border:1px solid rgba(255,255,255,.9);border-radius:999px;padding:4px 12px;margin-top:10px;box-shadow:var(--rim)}
+
+  .timeline{position:relative;padding-left:44px}
+  .timeline::before{content:"";position:absolute;left:25px;top:30px;bottom:30px;width:2px;border-radius:2px;background:linear-gradient(180deg,#18b36b,#2f6bff,#7b5cff)}
+  .tl{position:relative;margin:0 0 18px}
+  .tl::before{content:"";position:absolute;left:-26px;top:5px;width:14px;height:14px;border-radius:50%;background:#2f6bff;border:3px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(47,107,255,.3),0 0 14px rgba(47,107,255,.6)}
+  .tl.done::before{background:#18b36b;box-shadow:0 0 0 1px rgba(24,179,107,.3),0 0 14px rgba(24,179,107,.6)}
+  .tl h4{margin:0;font-size:15.5px}
+  .tl .when{font-size:12px;color:var(--muted);font-weight:600}
+  .tl ul{margin:6px 0 0;padding-left:18px;font-size:14px}
+  .timeline.card:hover{transform:none}
+
+  .check{padding-left:18px}
+  .check li{list-style:none;margin:5px 0 5px -18px}
+  .check li::before{content:"";display:inline-block;width:14px;height:14px;margin-right:9px;vertical-align:-2px;border-radius:5px;border:1.5px solid rgba(47,107,255,.55);background:rgba(255,255,255,.7)}
+  .check li.added::before{content:"+";border-color:transparent;background:linear-gradient(145deg,#00c2b2,#2f6bff);color:#fff;font-size:12px;font-weight:800;line-height:13px;text-align:center}
+
+  details{border-radius:18px;padding:13px 18px;margin:10px 0;transition:background .25s}
+  details[open]{background:var(--glass-strong)}
+  details summary{cursor:pointer;font-weight:650;list-style:none;display:flex;justify-content:space-between;align-items:center}
+  details summary::-webkit-details-marker{display:none}
+  details summary::after{content:"+";font-size:20px;font-weight:300;color:var(--blue-2);transition:transform .25s}
+  details[open] summary::after{transform:rotate(45deg)}
+  details p{color:#2e3a5c;margin:10px 0 2px}
+  .small{font-size:12.5px;color:var(--muted)}
+  footer{margin:0 5vw 28px;padding:18px 24px;color:var(--muted);font-size:12.5px;border-radius:20px;background:var(--glass-soft);-webkit-backdrop-filter:var(--blur);backdrop-filter:var(--blur);border:1px solid var(--line);box-shadow:var(--rim)}
+  @media print{nav.toc,.blobs{display:none} body{background:#fff} .card,section{break-inside:avoid} .card,table,.stage,.callout,details,header.hero{backdrop-filter:none;-webkit-backdrop-filter:none;background:#fff;box-shadow:none;border:1px solid #ddd} header.hero h1{color:#0a3d9e;background:none}}
+</style>
+</head>
+<body>
+<div class="blobs" aria-hidden="true"><span></span><span></span><span></span><span></span></div>
+
+<header class="hero">
+  <span class="tag">Calculation Engine Team · PI24 · Draft for team discussion</span>
+  <h1>Our New Way of Working: Scrum × Azimuth</h1>
+  <p>We keep the Scrum rhythm. What changes is how an epic moves through it: we go from <b>AI-assisted</b> to <b>AI-native</b>. The AI drafts and builds, and people direct, review and approve. We follow the CWB <b>Azimuth onboarding book</b>, built on the <b>CWB build of Azimuth</b> (the Commercial → LargeCorp → CWB adaptation plus the <code>cwb-aidlc</code> add-on), <i>not</i> upstream Azimuth: one spec per epic, one engineer <b>drives</b> it, each story gets its own branch and PR, and nothing moves without a human approval.</p>
+</header>
+
+<nav class="toc">
+  <a href="#why">1 · Why & Principles</a>
+  <a href="#flow">2 · End-to-end Flow</a>
+  <a href="#roles">3 · Roles</a>
+  <a href="#ceremonies">4 · Ceremonies: Keep / Adjust</a>
+  <a href="#lifecycle">5 · The 15 Steps</a>
+  <a href="#lanes">6 · Lane & Mode</a>
+  <a href="#dor">7 · DoR / DoD</a>
+  <a href="#guardrails">8 · Guardrails</a>
+  <a href="#rollout">9 · Rollout Plan</a>
+  <a href="#metrics">10 · Metrics</a>
+  <a href="#risks">11 · Risks</a>
+  <a href="#retro">12 · Retro Input</a>
+  <a href="#faq">13 · FAQ & Open Points</a>
+</nav>
+
+<main>
+
+<div class="callout"><b>Source of truth.</b> This page is our team's view of the CWB Azimuth guidance and does not replace it. Where they differ, the guidance wins:
+  <a href="https://cmp.allianz.net/spaces/AGCS/pages/3360285154/Azimuth+Introduction">Azimuth Introduction</a> ·
+  <a href="https://cmp.allianz.net/spaces/AGCS/pages/3302425583/Guideline">Guideline (swimlane)</a> ·
+  <a href="https://cmp.allianz.net/pages/viewpage.action?pageId=3360055428">2. Knowledge Setup</a> ·
+  <a href="https://cmp.allianz.net/pages/viewpage.action?pageId=3360285167">3. Pre-PI: Refinement to PI Start</a> ·
+  <a href="https://cmp.allianz.net/pages/viewpage.action?pageId=3359433721">4. During PI — Sprint</a> ·
+  <a href="https://cmp.allianz.net/spaces/AGCS/pages/3360045962/Detailed+Agenda+of+the+Monday+WoW">Detailed Agenda of the Monday WoW</a> (the 15-step workshop flow).
+  <span class="small">These are still marked <i>Draft</i>. The guidance was written against the <b>CWB build</b> <code>azimuth@cwb-azimuth-aidlc</code> <b>6.69.3-cwb.8</b> and <code>cwb-aidlc</code> <b>1.1.2</b> and has been run once in a sandbox dry run (2026-11). The tool steps are checked; the human approvals and review effort are not yet.</span></div>
+
+<div class="callout red"><b>Same Azimuth for everyone: the CWB build, not upstream.</b> The commands, the per-story flow (one branch and PR per story), the Jira moves and the <code>cwb-aidlc</code> handoff only exist when the CWB build is installed and wired in. Upstream Azimuth (<code>azimuth@azimuth-marketplace</code>, <code>genai/azimuth-aidlc</code>) silently falls back to one PR for the whole epic. Before the workshop, everyone checks:
+  <ol style="margin:6px 0 0">
+    <li><code>/plugin</code> shows <b>azimuth from the CWB marketplace</b> at 6.69.3-cwb.8 or later, and <b>cwb-aidlc 1.1.2</b> or later.</li>
+    <li><code>.aidlc-context/resolved-overlay-manifest.yaml</code> lists the CWB elaboration and execution workflows. If it doesn't, rerun the profile step and don't start Execution.</li>
+    <li><code>git pull</code> on <code>main</code>, so you have the current KB in <code>docs/knowledge/</code>.</li>
+  </ol>
+  <span class="small">Install steps: <a href="https://cmp.allianz.net/pages/viewpage.action?pageId=3365496927">LC - Azimuth On-boarding</a> / runbook page 1. Upstream-only features and commands are not part of our WoW.</span></div>
+
+<!-- 1 -->
+<section id="why">
+  <h2><span class="num">1</span>Why we change, and what stays the same</h2>
+  <p class="lead">Scrum is still our framework for planning, transparency and inspect-and-adapt. Sprint Review and PO acceptance stay as today. Azimuth changes how the work inside an epic gets done: the AI produces whole artefacts (analysis, story drafts, design, code, tests) and we act as their reviewers.</p>
+
+  <div class="grid g2" style="margin-bottom:18px">
+    <div class="card">
+      <h3 style="margin-top:0">From AI-assisted to AI-native</h3>
+      <table>
+        <tr><th></th><th>AI-assisted (many of us today)</th><th>AI-native (what we're learning)</th></tr>
+        <tr><td><b>Who does the work</b></td><td>A person</td><td>The AI drafts and builds; people direct, review and approve</td></tr>
+        <tr><td><b>What people do</b></td><td>Write, decide, check their own work</td><td>Review, challenge, correct and approve</td></tr>
+        <tr><td><b>Where knowledge lives</b></td><td>In heads and scattered documents</td><td>In a knowledge base in the repo that the AI reads</td></tr>
+        <tr><td><b>Typical failure</b></td><td>"The AI gave me rubbish, I'll do it myself"</td><td>"The output was wrong, so we fix the inputs and rerun"</td></tr>
+      </table>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Mindset: reviewer, not executor</h3>
+      <ul style="margin:0;padding-left:18px;font-size:14px">
+        <li>Read what the AI produced, find what's wrong or missing, and say so. Approve only when it's right.</li>
+        <li>A confident tone is not evidence. Read the diff and the tests, not just the summary.</li>
+        <li>After a poor result, <b>restart that step fresh</b> instead of patching it.</li>
+        <li>Ask the AI first. Hand-fix only trivial non-logic changes (typo, formatting, comment). A wrong null check goes back to the AI so it gets verified.</li>
+        <li>A tool error (crash, missing command) is not an AI mistake. Report it in the <b>AI Solution Support</b> Teams channel.</li>
+        <li><b>Under pressure, cut scope, not the process.</b></li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="grid g4">
+    <div class="card principle"><div class="ico">🔁</div><h4>Scrum cadence stays</h4><p>PI Planning, Refinement, Sprint Planning, Daily, Review and Retro all continue. Sprint Review and PO acceptance work as today.</p></div>
+    <div class="card principle"><div class="ico">🧭</div><h4>One epic = one spec = one driver</h4><p>One engineer drives each epic and runs the commands. The drive rotates. Each story is a work unit with its own branch and its own PR.</p></div>
+    <div class="card principle"><div class="ico">✋</div><h4>Every human stop is an approval</h4><p>There are four big approvals (analysis, stories, design, each story's PR) and three quick ones (keys PR, handoff plan, spec PR). The AI proposes and people approve.</p></div>
+    <div class="card principle"><div class="ico">🧾</div><h4>The repo is the record</h4><p>The epic analysis and the Azimuth spec (<code>docs/specs/…</code>, <code>status.md</code>) live in git. A change made in Jira alone is invisible to the tools.</p></div>
+    <div class="card principle"><div class="ico">🙋</div><h4>The driver is accountable, and never approves</h4><p>The driver authors every PR the AI opens and is accountable for it like any author. Two other engineers approve each story's PR.</p></div>
+    <div class="card principle"><div class="ico">📚</div><h4>Knowledge compounds</h4><p>The Azimuth knowledge base (KB) in the CE repo, CLAUDE.md, <code>.claude/knowledge/</code> and Decision Records make every next epic faster. KB updates travel with the PR.</p></div>
+    <div class="card principle"><div class="ico">🧪</div><h4>Quality moves upstream</h4><p>Testable ACs with negative cases, test cases linked in Zephyr before Design, and automated tests in each story PR. New features also run the <code>CE_Mandatory</code> regression suite.</p></div>
+    <div class="card principle"><div class="ico">🛡️</div><h4>Extra care is forced</h4><p>For money, concurrency, data migration, personal data, auth and crypto, Azimuth forces the most thorough path. In CalcEng that covers most of our work.</p></div>
+  </div>
+</section>
+
+<!-- 2 -->
+<section id="flow">
+  <h2><span class="num">2</span>End-to-end flow: one epic, 15 steps</h2>
+  <p class="lead">This is the flow from the onboarding book. Steps 1–8 happen <b>before the PI</b> in refinement, and steps 9–15 happen <b>in the sprint</b> once the epic is pulled in. The Jira key is the shared thread. <span class="gate">gate</span> = big approval (the work stops until a person approves).</p>
+
+  <h3>Prepare the work · steps 1–7 · before Azimuth</h3>
+  <div class="flow">
+    <div class="stage jira"><div class="k">1 · PO</div><div class="t">Create the epic</div>
+      <ul><li>In <b>Houston (or Jira)</b>, with a <b>PI</b> set (otherwise the analysis has no folder)</li><li>Figma link in the epic <i>text</i> + screenshots of key screens</li></ul></div>
+    <div class="stage azi"><div class="k">2–3 · Driver, TA</div><div class="t">Epic analysis</div>
+      <ul><li><code>/cwb-aidlc:epic-analyze</code> → analysis PR</li><li>Approve the analysis <span class="gate">gate</span>: PO's OK + TA</li></ul></div>
+    <div class="stage azi"><div class="k">4–5 · Driver, PO</div><div class="t">Story drafts</div>
+      <ul><li><code>/cwb-aidlc:story-draft</code>, preview in a session</li><li>Approve the stories <span class="gate">gate</span>: PO's OK on the Jira epic</li></ul></div>
+    <div class="stage jira"><div class="k">6a–6b · Driver, TA</div><div class="t">Stories in Jira</div>
+      <ul><li><code>/cwb-aidlc:story-create</code>, typed by a person (ALCBD only)</li><li>Keys PR puts the real keys into the analysis (quick)</li></ul></div>
+    <div class="stage scrum"><div class="k">7 · Team</div><div class="t">Test cases</div>
+      <ul><li>Zephyr test cases linked to each story (QA Portal proposals or written by the team)</li><li>Temporary until Azimuth reads Zephyr (issue #24)</li></ul></div>
+  </div>
+
+  <h3>Handoff, Design and release · steps 8–11</h3>
+  <div class="flow">
+    <div class="stage azi"><div class="k">8a–8b · Driver, TA</div><div class="t">Handoff</div>
+      <ul><li><code>/cwb-aidlc:azimuth-handoff</code> (Linked)</li><li>TA approves the handoff plan (quick)</li><li>"Commit + push only" before the PI</li></ul></div>
+    <div class="stage azi"><div class="k">9–10 · AI, TA, engineers</div><div class="t">Design (once per epic)</div>
+      <ul><li><code>/azimuth:aidlc-elaboration &lt;EPIC-KEY&gt;</code></li><li>Driver prompts the AI to pull the Zephyr cases into the test design</li><li>Approve the design <span class="gate">gate</span>: TA + engineers, PO consulted</li></ul></div>
+    <div class="stage gh"><div class="k">11a–11b · Driver, TA</div><div class="t">Release the spec</div>
+      <ul><li><code>/azimuth:aidlc-execution &lt;EPIC-KEY&gt;</code> (no story)</li><li>Docs-only spec PR, TA approves (quick)</li></ul></div>
+  </div>
+
+  <h3>Build each story, then close · steps 12–15</h3>
+  <div class="flow">
+    <div class="stage azi"><div class="k">12 · AI, driver</div><div class="t">Execution (per story)</div>
+      <ul><li><code>/azimuth:aidlc-execution &lt;STORY-KEY&gt;</code></li><li>Bolts: code + tests + one commit each</li><li>Supervised: pause after every bolt</li></ul></div>
+    <div class="stage azi"><div class="k">13 · AI</div><div class="t">Verify & PR (per story)</div>
+      <ul><li>Tests, self-review, opens the PR and stops</li><li>PR = code + automation for <b>every</b> linked test case</li><li>Decline the offer to upload its own scenarios to Zephyr</li></ul></div>
+    <div class="stage gh"><div class="k">14 · Two engineers</div><div class="t">Approve the PR</div>
+      <ul><li>Approve each story's PR <span class="gate">gate</span></li><li>Never the driver; the TA may be one</li><li>One checks every linked test case is automated</li><li>A person merges, never the AI</li></ul></div>
+    <div class="stage azi"><div class="k">15 · AI, driver</div><div class="t">Close (once per epic)</div>
+      <ul><li><code>/azimuth:aidlc-close</code></li><li>Criteria check, docs sync, retrospective, archive</li><li>KB offer → <code>/azimuth:aidlc-kb-enhance</code></li></ul></div>
+    <div class="stage scrum"><div class="k">Scrum · PO</div><div class="t">Accept & learn</div>
+      <ul><li>Sprint Review shows merged stories (In Test or later)</li><li>PO accepts against ACs, as today</li><li>The team sets Done after testing</li></ul></div>
+  </div>
+
+  <div class="grid g2" style="margin-top:14px">
+    <div class="card">
+      <h3 style="margin-top:0">PRs and branches</h3>
+      <table>
+        <tr><th>PR</th><th>What's in it</th><th>Who approves</th></tr>
+        <tr><td><b>Analysis PR</b> (step 2–3)</td><td>The epic analysis file. Automatic KB edits from <code>epic-analyze</code> are reviewed separately.</td><td>PO's OK (recorded by BA or TA) + TA</td></tr>
+        <tr><td><b>Keys PR</b> (6b)</td><td>Real Jira keys instead of <code>NEW-n</code>, nothing else</td><td>TA (PO may check)</td></tr>
+        <tr><td><b>Spec PR</b> (11a–b)</td><td>The spec, docs only, one per epic. Merge only <i>after</i> the release has run, otherwise stories are "NOT RELEASED".</td><td>TA (driver is author)</td></tr>
+        <tr><td><b>Code PR</b>, one per story (13–14)</td><td>One story on its own branch. Keep the main code under ~400 lines.</td><td>Two engineers, never the driver</td></tr>
+      </table>
+      <p class="small">Each story branch starts from the up-to-date default branch: no stacked branches and never rebase. The AI marks its part with an <code>Assisted-By: Azimuth</code> trailer. Nothing enforces it and a squash merge can drop it, so reviewers should check it's there.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Jira status: who moves it</h3>
+      <table>
+        <tr><th>Jira status</th><th>When / who</th></tr>
+        <tr><td>Backlog → Analyzed</td><td>Analysis PR merged (epic card)</td></tr>
+        <tr><td>DoR met → Committed</td><td>All six DoR items done → committed at PI Planning (epic card)</td></tr>
+        <tr><td>In Progress</td><td>AI, when the story branch is created</td></tr>
+        <tr><td>In Review</td><td>AI, when the PR is ready</td></tr>
+        <tr><td>In Test</td><td>AI, after the merge and the post-merge work</td></tr>
+        <tr><td>Done</td><td><b>The team</b>, after testing. The AI never sets Done.</td></tr>
+      </table>
+      <p class="small">This only works if the story is <b>in a sprint with its epic link</b>. A Jira error never blocks the run, so check the board after each PR and move a stuck story by hand.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 3 -->
+<section id="roles">
+  <h2><span class="num">3</span>Roles: who does what</h2>
+  <p class="lead">These roles follow the onboarding book and are named in <b>Sprint 0 "Align & Organize"</b> of the workshop. The BA is optional in the book, but we keep the role for CalcEng's domain-heavy rules. <b>The TA and the engineers install the toolset; the PO and the BA install nothing.</b> Our existing expertise stays and becomes a <b>specialty hat</b>, meaning what you look at hardest when you review. <b>Any engineer can drive an epic, Dev or QA</b>, and the drive rotates.</p>
+
+  <div class="grid g3">
+    <div class="card role"><h4>Product Owner</h4><div class="from">Installs nothing, runs no commands</div>
+      <ul><li>Creates the epic with its PI in Houston (or Jira), with the Figma link in the epic text</li><li>Reviews the analysis and the stories in whatever way suits the team (screen, chat, Jira) and gives the OK the same way</li><li>Consulted on the design</li><li>Accepts stories at Sprint Review, as today</li></ul>
+      <span class="hat">Approves: analysis (OK) · stories</span></div>
+
+    <div class="card role"><h4>Business Analyst</h4><div class="from">Hat: Domain & Requirement Quality</div>
+      <ul><li>Reviews the analysis and stories for domain correctness (premium, tax, commission, deduction, co-insurance)</li><li>Records the PO's OK on the analysis PR (with GitHub access)</li><li>Proposes business-fact fixes to the KB, which the TA applies; reviews KB business rules</li><li>Co-leads the solution / system demo with the SA</li></ul>
+      <span class="hat">Approves nothing alone · reviews</span></div>
+
+    <div class="card role"><h4>Technical Architect (TA)</h4><div class="from">Hat: Architecture Guardrails · our SA / tech lead</div>
+      <ul><li>Prepares the repo and builds the KB once (<code>/azimuth:aidlc-kb-init</code>)</li><li>Supports the driver but does not drive</li><li>Decides open design findings once the review-round cap is reached</li><li>Co-leads the solution / system demo with the BA</li></ul>
+      <span class="hat">Approves: analysis · design · keys PR · handoff plan · spec PR</span></div>
+
+    <div class="card role"><h4>Driver (an engineer)</h4><div class="from">One per epic, rotates</div>
+      <ul><li>Runs the commands (steps 2, 4, 6a, 8a, 11a, 12, 15)</li><li>Owns one branch per story and answers the AI</li><li>Authors every PR the AI opens and is accountable for it</li><li>Answers the KB <code>greenlight</code> at Close</li></ul>
+      <span class="hat">Approves nothing · never their own PR</span></div>
+
+    <div class="card role"><h4>Other engineers (Dev & QA)</h4><div class="from">Hats: Code Craft · Quality Strategy</div>
+      <ul><li>Review the analysis: approach, dependencies, test strategy, testable ACs</li><li>Approve the design with the TA, and check the linked test cases map to planned tests</li><li>Two of them approve each story's PR. Everyone is a CE repo owner.</li><li>Test each story in <i>In Test</i>. QA keeps the <code>CE_Mandatory</code> Zephyr set, writes or approves the step-7 test cases, and owns the E2E gate.</li></ul>
+      <span class="hat">Approves: design · each story's PR</span></div>
+
+    <div class="card role"><h4>Scrum Master / flow lead</h4><div class="from">Runs no commands</div>
+      <ul><li>Facilitates refinement, the story session and team decisions (Deferred / Cancelled)</li><li>Watches the board: review queue, gates waiting for humans, blocked stories</li><li>Runs the prep checklist and the ART dashboard</li><li>Runs the weekly AI Clinic</li></ul>
+      <span class="hat">Approves: DoR exception (with PO + TA)</span></div>
+  </div>
+
+  <div class="card" style="margin-top:18px">
+    <h3 style="margin-top:0">Who approves the four big approvals</h3>
+    <table>
+      <tr><th></th><th>Approve the analysis</th><th>Approve the stories</th><th>Approve the design</th><th>Approve each story's PR</th></tr>
+      <tr><td><b>PO</b></td><td>A</td><td>A</td><td>C</td><td>–</td></tr>
+      <tr><td><b>BA</b></td><td>R</td><td>R</td><td>–</td><td>–</td></tr>
+      <tr><td><b>TA</b></td><td>A</td><td>R</td><td>A</td><td>A (may be one of the two)</td></tr>
+      <tr><td><b>Driver</b></td><td>D</td><td>D</td><td>D</td><td>D (never approves)</td></tr>
+      <tr><td><b>Other engineers</b></td><td>R</td><td>R</td><td>A</td><td>A (two, never the driver)</td></tr>
+      <tr><td><b>Scrum Master / flow lead</b></td><td>R</td><td>–</td><td>–</td><td>–</td></tr>
+    </table>
+    <p class="small">A approves · R reviews · C consulted · D does it (runs the command, opens or merges the PR, never approves). The full matrix is in the runbook README. The SM's DoR-exception approval is covered in §7.</p>
+  </div>
+
+  <div class="callout">
+    <b>Rule of thumb:</b> <i>"The AI proposes, the driver runs it, two other people approve it."</i> Any Dev or QA can be one of the two approvers on a story PR, so nobody needs to wait for one particular person. For money logic, at least one approver should wear the BA/domain or TA hat.
+  </div>
+</section>
+
+<!-- 4 -->
+<section id="ceremonies">
+  <h2><span class="num">4</span>Scrum ceremonies: what we keep, what we adjust</h2>
+  <div class="legend"><span><span class="pill keep">KEEP</span> continues as today</span><span><span class="pill adjust">ADJUST</span> same purpose, new practice</span><span><span class="pill new">NEW</span> new activity</span><span><span class="pill stop">STOP</span> drop it</span></div>
+
+  <table>
+    <tr><th style="width:13%">Ceremony</th><th style="width:25%">Keep</th><th style="width:37%">Adjust / New</th><th style="width:25%">Azimuth touchpoint</th></tr>
+
+    <tr><td><b>Backlog Refinement</b> (before the PI)</td>
+      <td><span class="pill keep">KEEP</span> Team discusses upcoming epics, clarifies the "why", splits big items</td>
+      <td><span class="pill adjust">ADJUST</span> Steps 1–8 happen here. We review the AI's analysis PR and story drafts instead of writing stories in the meeting.<br><span class="pill new">NEW</span> <b>Story session</b> on a shared screen: the PO reviews the drafts (the HTML preview, since drafts stay out of git) and gives the OK.<br><span class="pill new">NEW</span> An epic not ready by refinement close is <b>parked</b> (out of this PI).<br><span class="pill stop">STOP</span> The PO writing stories by hand.</td>
+      <td><code>/cwb-aidlc:epic-analyze</code>, <code>epic-polish</code>, <code>story-draft</code>, <code>story-create</code>, <code>azimuth-handoff</code>; Zephyr / QA Portal for step 7</td></tr>
+
+    <tr><td><b>PI Planning</b></td>
+      <td><span class="pill keep">KEEP</span> PI objectives, Bundles, dependency board, confidence vote. The team estimates the AI-proposed stories as today.</td>
+      <td><span class="pill adjust">ADJUST</span> Only epics that meet the <b>DoR</b> (§7) are committed. The exception needs PO + flow lead + TA, with the gaps recorded on the epic.<br><span class="pill adjust">ADJUST</span> In the last 3 days only quick steps can still finish (keys PR, story session, handoff). A missing analysis cannot.<br><span class="pill new">NEW</span> Plan fixed <b>review capacity</b>: two approvers per story PR plus design reviews.</td>
+      <td>The handoff's triage (lane, complexity, risk) helps with sizing. <b>AI never produces points.</b></td></tr>
+
+    <tr><td><b>Sprint Planning</b></td>
+      <td><span class="pill keep">KEEP</span> Sprint Goal, PO-ordered backlog, team commitment</td>
+      <td><span class="pill adjust">ADJUST</span> Name the <b>driver</b> per epic. Order stories by dependency: a story starts only when everything it depends on is merged.<br><span class="pill adjust">ADJUST</span> Only name stories in the Sprint Goal that can be merged in the sprint.<br><span class="pill adjust">ADJUST</span> Agree the <b>design review-round cap</b> before Design starts. The dry run needed 8 rounds and didn't converge.<br><span class="pill adjust">ADJUST</span> Every story must be in the sprint in Jira with its epic link, otherwise the AI can't move it.<br><span class="pill stop">STOP</span> Splitting one story into BA / Dev / QA sub-tasks.</td>
+      <td>Design (step 9) starts when the epic is pulled into a sprint.</td></tr>
+
+    <tr><td><b>Daily Scrum</b></td>
+      <td><span class="pill keep">KEEP</span> 15 min, Sprint Goal focus, impediments</td>
+      <td><span class="pill adjust">ADJUST</span> Walk the board right to left: <b>PRs waiting for two approvers first</b>, then gates waiting for a human, then blocked stories.<br><span class="pill new">NEW</span> Blocked on another story? Pick an independent story or review someone's PR. Never build on its branch.<br><span class="pill new">NEW</span> Raise "AI stuck" signals (a pause after three failed tries) and tool errors.</td>
+      <td><code>/azimuth:aidlc-execution &lt;EPIC-KEY&gt; status</code>, <code>status.md</code>, Jira board</td></tr>
+
+    <tr><td><b>Sprint Review</b></td>
+      <td><span class="pill keep">KEEP</span> Demo of the working increment, PO acceptance against the Jira ACs, backlog adaptation</td>
+      <td><span class="pill adjust">ADJUST</span> Only show <b>merged</b> stories (In Test or later). A story with an open PR is not shown as done.<br><span class="pill adjust">ADJUST</span> The <b>BA or SA (TA) leads the solution / system demo</b> and tells the end-to-end business story. Drivers show their epic's part.<br><span class="pill new">NEW</span> A short "how it was built" view: Decision Records, test evidence, spec trail.</td>
+      <td>Spec trail in <code>docs/specs/</code>; <code>/sprint-performance-summary</code></td></tr>
+
+    <tr><td><b>Retrospective</b></td>
+      <td><span class="pill keep">KEEP</span> Inspect & adapt process, people and tools</td>
+      <td><span class="pill new">NEW</span> Input: per-story reflections, plus the epic <b>retrospective</b> written at Close.<br><span class="pill new">NEW</span> Standing question: <i>"Which AI miss should become a rule?"</i> → fix the input (KB / CLAUDE.md), don't hand-patch.<br><span class="pill new">NEW</span> Send each action to the one place that owns it (KB PR, WoW page, CWB marketplace bug, support channel).</td>
+      <td><code>/azimuth:aidlc-kb-enhance</code>; AI cost via <code>/azimuth:aidlc-cost-report</code> ❓</td></tr>
+
+    <tr><td><b>PI Inspect & Adapt / System Demo</b></td>
+      <td><span class="pill keep">KEEP</span> ART-level review</td>
+      <td><span class="pill new">NEW</span> Every finished epic is <b>closed</b> before the session (retrospective written, spec archived). Unfinished epics keep their spec and carry over.<br><span class="pill new">NEW</span> Bring flow (cycle time, review wait) and AI cost per epic.</td>
+      <td><code>/cwb-pi:art-dashboard</code>, runbook page 5</td></tr>
+
+    <tr><td><b>NEW: AI Clinic</b></td>
+      <td>n/a</td>
+      <td><span class="pill new">NEW</span> 30 min weekly, run by the SM / flow lead: failed runs, good DRs, review tips, and pairing for first drives. Drop it once everyone is fluent.</td>
+      <td><code>/azimuth:aidlc-doctor</code>, AI Solution Support channel</td></tr>
+  </table>
+</section>
+
+<!-- 5 -->
+<section id="lifecycle">
+  <h2><span class="num">5</span>The 15 steps: who, what, evidence</h2>
+  <p class="lead"><span class="gate">gate</span> = big approval (the work stops). "Quick" = smaller approval, with no extra meeting. The exact commands live in the <b>Driver cheat sheet</b> in the team guide, which is the single source for them.</p>
+  <table>
+    <tr><th>#</th><th>Step</th><th>Who</th><th>Tool / command</th><th>Done when / evidence</th></tr>
+    <tr><td colspan="5"><b>Before the PI: refinement → PI Planning</b></td></tr>
+    <tr><td>1</td><td>Create the epic</td><td>PO</td><td>Houston (or Jira)</td><td>Epic with PI, goal, context; <b>Figma link in the epic's text</b> (the analysis reads the text, not the attachments) + screenshots of key screens</td></tr>
+    <tr><td>2</td><td>Epic analysis</td><td>Driver; TA supports</td><td><code>/cwb-aidlc:epic-analyze &lt;EPIC&gt;</code> → analysis PR</td><td>PR open, stakeholder questions answered</td></tr>
+    <tr><td>3</td><td>Approve the analysis <span class="gate">gate</span></td><td>PO's OK + TA; BA or TA records the OK</td><td>Checklist on the PR; corrections via rerun + <code>/cwb-aidlc:epic-polish</code></td><td>Analysis merged (merge or squash commit, not rebase)</td></tr>
+    <tr><td>4</td><td>Draft the stories</td><td>Driver</td><td><code>/cwb-aidlc:story-draft</code></td><td>Preview shown in the story session</td></tr>
+    <tr><td>5</td><td>Approve the stories <span class="gate">gate</span></td><td>PO's OK; TA + BA review</td><td>Story session</td><td>Comment on the Jira epic: "Story drafts approved by «PO» – «date»"</td></tr>
+    <tr><td>6a / 6b</td><td>Stories in Jira + keys PR (quick)</td><td>Driver; TA approves</td><td><code>/cwb-aidlc:story-create</code>, typed by a person since the AI can't start it. ALCBD only; elsewhere create stories by hand.</td><td>Real keys in the analysis. Existing stories under the epic must be <b>deleted first</b>: Azimuth only creates the missing ones and never modifies existing ones.</td></tr>
+    <tr><td>7</td><td>Test cases (temporary)</td><td>Team (QA lead)</td><td>Zephyr: write them, or approve QA Portal's proposals. <b>Don't use QA Portal to generate automation scripts</b>, because Azimuth writes them in the story PR.</td><td>Each Jira story has linked Zephyr cases (labelled with the ticket key) before Design. Temporary until <code>CWB/cwb-azimuth-aidlc#24</code> lets Azimuth read Zephyr.</td></tr>
+    <tr><td>8a / 8b</td><td>Handoff + handoff plan (quick)</td><td>Driver; TA approves the plan</td><td><code>/cwb-aidlc:azimuth-handoff &lt;EPIC&gt;</code> (Linked) → "Commit + push only"</td><td>Spec branch pushed; work units with <i>Depends On</i></td></tr>
+    <tr><td colspan="5"><b>In the sprint: epic pulled in</b></td></tr>
+    <tr><td>9</td><td>Design (once per epic)</td><td>Driver; AI team (spec reviewer + QA agent)</td><td><code>/azimuth:aidlc-elaboration &lt;EPIC-KEY&gt;</code>. The driver first pastes the <a href="#zephyr-prompt">Zephyr prompt</a>. Choose "Run the review".</td><td>Designs, Decision Records, and a test design with the Zephyr keys (e.g. <code>ALCBD-T170</code>) under each story. A story with no linked case goes back to step 7.</td></tr>
+    <tr><td>10</td><td>Approve the design <span class="gate">gate</span></td><td>TA + other engineers; PO consulted</td><td>Design review meeting</td><td>Boundary row in <code>status.md</code> Done; who agreed recorded in the DR; "all linked test cases covered"</td></tr>
+    <tr><td>11a / 11b</td><td>Release + spec PR (quick)</td><td>Driver authors; TA approves</td><td><code>/azimuth:aidlc-execution &lt;EPIC-KEY&gt;</code> (no story), <i>then</i> merge</td><td>"per unit" in <code>status.md</code>; spec PR merged</td></tr>
+    <tr><td>12</td><td>Execution (per story)</td><td>AI; driver reads each bolt</td><td><code>/azimuth:aidlc-execution &lt;STORY-KEY&gt;</code>. The story must be in a sprint first.</td><td>Code + unit/integration tests + <b>automation for every linked test case</b> (CE: Playwright config <code>qa/test-configs/MVP/&lt;country&gt;/T&lt;id&gt;-&lt;description&gt;.json</code>, named after the Zephyr key)</td></tr>
+    <tr><td>13</td><td>Verify & PR (per story)</td><td>AI</td><td>Opens the PR itself and stops (so don't use our <code>/create-pr</code> here). <b>Decline</b> Azimuth's offer to upload its own scenarios to Zephyr, because the Zephyr cases are the record. Before review: <code>/create-test-cycle</code> for the story builds the regression cycle (every <i>Approved & Automated</i> <code>CE_Mandatory</code> case + the ticket's cases), which you then run. Also check SonarQube, run <code>/cwb-dev:backward-compatibility-review</code>, and run <code>/azimuth:aidlc-kb-enhance --trigger B:&lt;spec folder&gt;</code>.</td><td>PR ready; untested checks marked "Unproven" (never "N/A") and accepted by TA + one engineer in the PR description</td></tr>
+    <tr><td>14</td><td>Approve the PR <span class="gate">gate</span></td><td>Two engineers (Dev or QA), never the driver</td><td>GitHub review; the AI answers comments and pushes fixes. One approver checks the test-case keys against the PR's tests (temporary, until #24).</td><td>Merged by a person; <b>every linked test case automated</b>; story In Test</td></tr>
+    <tr><td>–</td><td>Operation (per story)</td><td>Driver</td><td>Post-merge</td><td>Deployment / observability notes reviewed, or N/A in <code>status.md</code></td></tr>
+    <tr><td>15</td><td>Close (once per epic)</td><td>AI; driver</td><td><code>/azimuth:aidlc-close</code>: KB offer → <code>greenlight</code>/<code>skip</code>; feedback offer → <b>"No thanks"</b></td><td>Retrospective written, spec archived, post-merge docs PR approved</td></tr>
+  </table>
+  <details id="zephyr-prompt"><summary>Step 9: the Zephyr prompt the driver pastes at the start of Design (temporary)</summary>
+<pre style="white-space:pre-wrap;font-size:12.5px;background:rgba(255,255,255,.6);padding:12px;border-radius:12px">Before you write the test design, add the Zephyr test cases for every user story in this spec.
+Use the cwb-jira MCP server, read only: change nothing in Jira or Zephyr.
+1. Find the linked cases in one search with searchZephyrTestCases:
+   projectKey = "ALCBD" AND issueKeys IN (&lt;the Jira keys of this spec's stories&gt;)
+2. Read each case with getZephyrTestCase: objective, precondition, steps and expected results.
+3. In the test design, put each case under its story, with its key (e.g. ALCBD-T170)
+   next to the test that covers it.
+4. List every story with no linked test case, and every case you could not map to a test.</pre>
+<p class="small">Taken from the Monday WoW workshop flow. It hasn't been tried yet ❓</p></details>
+  <div class="callout green"><b>Someone is away?</b> If it's the driver, another engineer fetches the same branch and runs the story command, and the run resumes from the unit folder. Uncommitted work, local <code>.aidlc-context/</code> and the conversation are lost. If it's the PO, the usual PO deputy gives the OK. If it's the TA, another senior engineer or the system architect approves, as the team agrees.</div>
+  <div class="callout warn"><b>Design turns out wrong mid-sprint?</b> Stop starting new stories. If it's actually a scope or AC change, open a new analysis PR (TA + PO's OK) and run the handoff with <code>--refresh</code>. Otherwise archive the old design in <code>_archive/iteration-N-…/</code>, re-run Design with <code>/azimuth:aidlc-elaboration</code>, re-approve, and put the change in a separate docs PR. Story branches then merge the default branch in. Never rebase.</div>
+</section>
+
+<!-- 6 -->
+<section id="lanes">
+  <h2><span class="num">6</span>Lane and collaboration mode</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3 style="margin-top:0">Lane: how much rigour</h3>
+      <table>
+        <tr><th>Lane</th><th>Use for</th></tr>
+        <tr><td><span class="pill adjust">Full</span></td><td><b>Always, for every epic in this flow</b> (book rule). In CalcEng it's forced anyway: money logic, concurrency (Kafka Streams, aggregation locking) and data migration (Mongock) all trigger the most thorough path.</td></tr>
+        <tr><td><span class="pill keep">Bugs / incidents</span></td><td>Not part of the epic flow, since they "use a different flow". The CWB book doesn't describe it yet, so we agree the team rule in the first Retro and keep today's bug process until then.</td></tr>
+        <tr><td><span class="pill stop">Spikes / POC</span></td><td>Outside the epic flow. Never for production calculation, concurrency or migrations.</td></tr>
+      </table>
+      <p class="small">Fast / Standard lanes are not used in the hands-on.</p>
+    </div>
+    <div class="card">
+      <h3 style="margin-top:0">Collaboration mode: how often the AI stops you</h3>
+      <table>
+        <tr><th>Mode</th><th>When we use it</th></tr>
+        <tr><td><b>Supervised</b></td><td><b>Team default for the hands-on.</b> The AI pauses after every bolt, at the design approval, the start of execution, and the PR. Check it in <code>status.md</code>.</td></tr>
+        <tr><td><b>Semi-Observed</b></td><td>Later, once we're fluent: the AI asks at scope and at the start of execution, then builds all bolts. PR review is still mandatory.</td></tr>
+        <tr><td><b>Observed</b></td><td>Not planned. The KB <code>greenlight</code> is never auto-approved, even in Observed.</td></tr>
+      </table>
+      <p class="small">Precedence: Mode Override in <code>intent.md</code> → <code>default_mode</code> in <code>config.yaml</code> → Semi-Observed. Issue #7 may change the default you get, so everyone should check their mode.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section id="dor">
+  <h2><span class="num">7</span>Definition of Ready / Done</h2>
+  <p class="lead">Existing DoR/DoD items stay (see <code>/cwb-jira:guidelines</code>). The DoR below is the <b>epic</b> DoR from the Pre-PI page: an epic that doesn't meet it at PI Planning is not committed. ✚ = new for the AI WoW.</p>
+  <div class="grid g2">
+    <div class="card"><h3 style="margin-top:0">Definition of Ready (epic, by PI Planning)</h3>
+      <ul class="check">
+        <li class="added">Analysis merged on the default branch after "approve the analysis" <span class="small">(Driver or TA)</span></li>
+        <li class="added">Every question a stakeholder can answer is answered; nothing "Open" blocks the story breakdown <span class="small">(PO)</span></li>
+        <li class="added">Story drafts approved, with the PO's OK comment on the Jira epic <span class="small">(PO)</span></li>
+        <li class="added">Stories exist in Jira and their keys are written into the analysis (keys PR merged) <span class="small">(Driver)</span></li>
+        <li class="added">Dependencies on other teams named, each with an owner <span class="small">(TA)</span></li>
+        <li class="added">Spec exists (handoff done, "commit and push only"), or the handoff failure is recorded <span class="small">(Driver)</span></li>
+        <li>ACs testable and example-based (inputs → expected booking lines), negative cases included</li>
+        <li>Zephyr test cases linked to each story (by Design at the latest)</li>
+        <li class="added">Epic created in Houston (or Jira) with the Figma link in its text; no pre-existing stories under it</li>
+      </ul>
+      <p class="small"><b>Exception:</b> commit with named gaps only if the PO, flow lead and TA agree, and record the gaps on the epic.</p></div>
+    <div class="card"><h3 style="margin-top:0">Definition of Done (story)</h3>
+      <ul class="check">
+        <li>Code merged to main via PR, CI green, SonarQube quality gate passed</li>
+        <li>Tests added/updated; regression green</li>
+        <li>PO accepted against the Jira ACs; the team set Done after testing</li>
+        <li class="added">New feature: the <code>CE_Mandatory</code> test cases <b>and</b> the feature's new test cases run automatically and pass (e.g. <a href="https://jmp.allianz.net/browse/ALCBD-136248">ALCBD-136248</a>)</li>
+        <li class="added">Every linked Zephyr test case has an automation script in the PR, checked by one approver</li>
+        <li class="added">Two engineers approved the PR, neither of them the driver</li>
+        <li class="added">"Unproven" checks accepted by the TA + one engineer and written in the PR</li>
+        <li class="added"><code>Assisted-By: Azimuth</code> marker present in the commit / PR</li>
+        <li class="added">Azimuth KB updated with what the story changed (<code>/azimuth:aidlc-kb-enhance</code> → lint → PR)</li>
+        <li class="added">Backward compatibility checked (blue/green safe)</li>
+        <li class="added">Operation notes reviewed, or N/A in <code>status.md</code></li>
+      </ul>
+      <p class="small"><b>Epic done:</b> <code>/azimuth:aidlc-close</code> ran, the retrospective is written, and the spec is archived.</p></div>
+  </div>
+</section>
+
+<!-- 8 -->
+<section id="guardrails">
+  <h2><span class="num">8</span>Non-negotiable guardrails</h2>
+  <div class="grid g3">
+    <div class="card"><h4 style="margin-top:0">👀 Two humans approve, the AI never merges</h4><p class="small">Two engineers approve each story PR and the driver never approves their own. <code>main</code> is protected. Any Dev or QA can approve, since everyone is a CE repo owner.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧪 No feature without regression</h4><p class="small">New code runs the <code>CE_Mandatory</code> test cases plus new test cases for the new functionality, all automated. "Unproven" is not a pass.</p></div>
+    <div class="card"><h4 style="margin-top:0">📚 KB travels with the PR</h4><p class="small">Run <code>/azimuth:aidlc-kb-enhance</code> for what each PR changed. It makes no commit or PR itself: lint, then PR (PO/BA review business facts). Never hand-edit the managed CLAUDE.md block or decision records, and review <code>epic-analyze</code>'s automatic KB edits separately.</p></div>
+    <div class="card"><h4 style="margin-top:0">🗂️ Change the inputs, not Jira</h4><p class="small">Scope or AC changes go through a new analysis PR (TA + PO's OK) and <code>--refresh</code>. A change in Jira alone is invisible to the tools.</p></div>
+    <div class="card"><h4 style="margin-top:0">🧯 Tool error ≠ poor output</h4><p class="small">Tool error: report it with diagnostics (<code>/azimuth:aidlc-doctor</code>) and don't work around it by hand. Poor output: correct it by prompt or restart that step fresh.</p></div>
+    <div class="card"><h4 style="margin-top:0">🔐 Data & secrets</h4><p class="small">No PATs, tokens, personal or customer data in prompts, specs or commits. Answer <b>"No thanks"</b> to the Azimuth feedback offer at Close, because it posts outside CWB.</p></div>
+    <div class="card"><h4 style="margin-top:0">🌿 Branch hygiene</h4><p class="small">One branch per story from the up-to-date default branch. No stacked branches, never rebase, and use a merge or squash commit for the analysis PR.</p></div>
+    <div class="card"><h4 style="margin-top:0">🔁 Blue/green safe</h4><p class="small">Kafka, REST and Mongo changes follow the backward-compatibility guide (expand → activate → cleanup).</p></div>
+    <div class="card"><h4 style="margin-top:0">📏 Reviewable PRs</h4><p class="small">Keep main code under ~400 lines per story (split at Design) and read it line by line. For big test suites, check the test list against the ACs.</p></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section id="rollout">
+  <h2><span class="num">9</span>Rollout plan</h2>
+  <div class="card timeline">
+    <div class="tl done"><h4>Step 0 · Get ready</h4><div class="when">PI24 (in progress)</div>
+      <ul><li>The TA and engineers install the <b>CWB build</b> (<code>azimuth@cwb-azimuth-aidlc</code> ≥ 6.69.3-cwb.8 + <code>cwb-aidlc</code> ≥ 1.1.2), not upstream Azimuth. <a href="https://cmp.allianz.net/pages/viewpage.action?pageId=3365496927">LC - Azimuth On-boarding</a> tracks status. PO and BA install nothing.</li><li class="done">CE knowledge base is built and merged: <code>docs/knowledge/</code> on <code>main</code> (domain business rules BR-01…12, BE and QA areas, contracts, decisions), and it's already being updated by PRs (e.g. #1197, #1213) ✔</li><li>Everyone reads the <a href="https://cmp.allianz.net/spaces/AGCS/pages/3360285154/Azimuth+Introduction">Azimuth Introduction</a> (~20 min); drivers read pages 3 and 4</li><li>Check: <code>.aidlc-context/resolved-overlay-manifest.yaml</code> lists the CWB workflows; build/test commands set in <code>code-dod.yaml</code></li></ul></div>
+    <div class="tl"><h4>Step 1 · Pilot epic through the Azimuth flow</h4><div class="when">Now (in progress) · one epic, picked by the team</div>
+      <ul><li class="done">Monday WoW workshop done ✔ The team has picked one epic to run through the Azimuth flow.</li>
+        <li>Run the pilot epic through the full flow (§5 steps 1–15): epic analysis, stories, handoff, design, execution, verification, story PR approval, Sprint Review and Close. Plan at least a full day for the in-sprint part, since the AI's part alone took ~12½ h in the dry run.</li>
+        <li>Supervised mode, Full lane, per-story flow. <b>The goal is to learn, not to succeed.</b></li><li>Pair: a less experienced driver alongside an experienced engineer</li><li>Measure human review time (not measured in the dry run)</li><li>Start the AI Clinic; collect "AI misses" → KB / CLAUDE.md fixes</li><li>Retro after the pilot: decide the open points in §13 and update this page</li></ul></div>
+    <div class="tl"><h4>Step 2 · Every engineer drives once</h4><div class="when">PI25</div>
+      <ul><li>Drive rotates; each Dev and QA drives at least one epic</li><li>DoR/DoD and the review-round cap become official</li><li>Velocity and capacity re-baselined; decide whether to try Semi-Observed</li><li>About once per PI, check 15–20 KB claims against the code</li></ul></div>
+    <div class="tl"><h4>Step 3 · Default WoW</h4><div class="when">PI25+</div>
+      <ul><li>All epics go through the flow; WoW page published on Confluence</li><li>AI Clinic becomes optional; learnings shared with other CWB teams and fed back to the guideline owners</li></ul></div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section id="metrics">
+  <h2><span class="num">10</span>How we'll know it works</h2>
+  <table>
+    <tr><th>Metric</th><th>Why</th><th>Source</th><th>Direction</th></tr>
+    <tr><td>Cycle time per story, lead time per epic</td><td>Main delivery speed signal</td><td><code>/azimuth:aidlc-execution &lt;EPIC-KEY&gt; status</code>, Jira</td><td>↓</td></tr>
+    <tr><td>PR review wait time</td><td>Two approvers per PR, so review is the likely bottleneck</td><td>Status report, GitHub</td><td>↓ (target &lt; 1 working day)</td></tr>
+    <tr><td>Human review effort per epic</td><td>Unknown so far, and the dry run didn't measure it</td><td>Team log in the hands-on</td><td>Measure first</td></tr>
+    <tr><td>Design review rounds</td><td>Dry run needed 8 and didn't converge</td><td>Spec review folders</td><td>Within the agreed cap</td></tr>
+    <tr><td>Escaped defects / incidents</td><td>Quality didn't drop</td><td>Jira bugs, Incident-SNOW</td><td>↓ or stable</td></tr>
+    <tr><td>Epics committed with DoR met (no exception)</td><td>Pre-PI flow works</td><td>Jira board (DoR met column)</td><td>↑</td></tr>
+    <tr><td>AI token usage & cost per epic</td><td>Efficiency & budget</td><td><code>/azimuth:aidlc-cost-report</code> ❓ (only in the archived I&A draft, so confirm it in the CWB build)</td><td>Watch</td></tr>
+    <tr><td>Team confidence (1–5) in AI WoW</td><td>People side of change</td><td>Retro poll</td><td>↑</td></tr>
+  </table>
+  <p class="small">Azimuth's per-spec <code>metrics.md</code> is still an empty placeholder, so don't plan on it. Metrics are team-level only and never used to compare individuals.</p>
+</section>
+
+<!-- 11 -->
+<section id="risks">
+  <h2><span class="num">11</span>Risks & mitigations</h2>
+  <table>
+    <tr><th>Risk</th><th>Mitigation</th></tr>
+    <tr><td>Review becomes the bottleneck (two approvers per PR, design reviews)</td><td>Any Dev or QA can approve; fixed review capacity in Planning; "PRs first" at Daily; PRs under ~400 lines</td></tr>
+    <tr><td>Design review loops for hours</td><td>Agree a round cap before Design; after the cap the TA decides each open finding; fix findings in one batch per round</td></tr>
+    <tr><td>Over-trust in AI output (especially calculation math)</td><td>Supervised mode, Full lane, example-based ACs, domain-hat reviewer, read the tests not just the result</td></tr>
+    <tr><td>Knowledge drift: the AI works from a wrong KB</td><td><code>kb-enhance</code> with each PR, KB claims checked once per PI, wrong facts corrected through the TA</td></tr>
+    <tr><td>Skill gap: new drivers unfamiliar with Java/Kafka/Mongo</td><td>Pair on first drives, AI Clinic, let the AI explain code before it changes it</td></tr>
+    <tr><td>Guidance still Draft and only dry-run once</td><td>Treat the hands-on as learning, report gaps in the AI Solution Support channel, re-sync this page when the book changes</td></tr>
+    <tr><td>Setup gaps (manifest missing CWB workflows → whole-epic single PR fallback)</td><td>Check the manifest before Execution; use the fallback only for 1–2 story epics, with the TA's agreement, and record it</td></tr>
+    <tr><td>Someone runs upstream Azimuth or an un-wired setup, so the flow silently falls back to one PR per epic</td><td>Version + manifest check before the pilot epic starts (see the red box at the top); report issues in the AI Solution Support channel</td></tr>
+    <tr><td>Existing stories under the pilot epic block story creation</td><td>Delete them first, or create a new epic in Houston</td></tr>
+    <tr><td>Test-case steps are new and untried (Azimuth can't read Zephyr yet, #24)</td><td>The QA hat owns steps 7, 10 and 14; use the Zephyr prompt in Design; check every case is automated before approving the PR</td></tr>
+    <tr><td>Epic content leaking through the Azimuth feedback offer</td><td>Always answer "No thanks"; give feedback via the support channel</td></tr>
+  </table>
+</section>
+
+<!-- 12 -->
+<section id="retro">
+  <h2><span class="num">12</span>Retro input: "What we can do better next time?"</h2>
+  <p class="lead">Four comments from the last Retro, kept as written (lightly edited), and where each one shows up in this WoW. All four fit the onboarding book.</p>
+  <table>
+    <tr><th style="width:4%">#</th><th style="width:40%">Team comment</th><th>What we change</th><th style="width:20%">Where in this page</th></tr>
+    <tr><td>1</td><td><i>"The Azimuth knowledge base is now in the CE repo. To keep it up to date, every time we open a PR we should run <code>/azimuth:aidlc-kb-enhance</code> to update the KB with the changes in the PR."</i></td>
+      <td><span class="pill keep">ALREADY HAPPENING</span> Recent PRs (#1197, #1213) already update <code>docs/knowledge/</code>. <span class="pill new">NEW</span> We make it the rule: each story PR runs <code>/azimuth:aidlc-kb-enhance --trigger B:&lt;spec folder&gt;</code>. It makes no commit itself, so lint and include the KB change in a PR, with business facts reviewed by the PO/BA. This goes beyond the book, which today only offers kb-enhance at Close ("per-story KB offer not available yet"), so we run it by hand.</td>
+      <td><a href="#lifecycle">§5 step 13</a>, <a href="#dor">§7 DoD</a>, <a href="#guardrails">§8</a></td></tr>
+    <tr><td>2</td><td><i>"Solution demos are usually run by SA or BE. Could the BA or SA lead the solution or system demo going forward?"</i></td>
+      <td><span class="pill adjust">ADJUST</span> The BA or SA (TA) leads the solution / system demo and tells the end-to-end business story, and drivers show their epic's part. Only merged stories are shown (book rule).</td>
+      <td><a href="#ceremonies">§4 Sprint Review</a>, <a href="#roles">§3 BA & TA</a></td></tr>
+    <tr><td>3</td><td><i>"When we implement a new feature, the new code must run automated tests against the <code>CE_Mandatory</code> test cases and the new test cases created for the new functionality, so the app doesn't break existing features and rules (e.g. <a href="https://jmp.allianz.net/browse/ALCBD-136248">ALCBD-136248</a>)."</i></td>
+      <td><span class="pill new">NEW</span> The Zephyr label is <b><code>CE_Mandatory</code></b>, and it's case-sensitive (<code>ce_mandatory</code> returns 0 cases, per our QA KB). Step 7 links the story's new test cases in Zephyr, and the story PR automates every one. Before review, <code>/create-test-cycle</code> builds the regression cycle from every <i>Approved & Automated</i> <code>CE_Mandatory</code> case plus the ticket's cases. Design approval checks they map to planned tests, and the story PR runs them automatically. This is in the DoD and the guardrails.</td>
+      <td><a href="#lifecycle">§5 steps 7, 10, 12–13</a>, <a href="#dor">§7</a>, <a href="#guardrails">§8</a></td></tr>
+    <tr><td>4</td><td><i>"To Dev and QA: everyone can review and approve PRs in the CE repo. Everyone is a repo owner, so there's no need to wait for one or two specific people to review."</i></td>
+      <td><span class="pill adjust">ADJUST</span> Matches the book: two engineers approve each story PR, never the driver, and the TA <i>may</i> be one but doesn't have to be. Any Dev or QA counts. CODEOWNERS is the whole team (<code>@CWB/calculation-engine</code>).</td>
+      <td><a href="#roles">§3</a>, <a href="#lifecycle">§5 step 14</a>, <a href="#risks">§11</a></td></tr>
+  </table>
+</section>
+
+<!-- 13 -->
+<section id="faq">
+  <h2><span class="num">13</span>FAQ & open points for the team</h2>
+  <details open><summary>Do we still estimate in story points?</summary><p>Yes. Humans own the estimates: the team estimates the AI-proposed stories in the story session, as today. Azimuth deliberately never produces points or time estimates. Capacity and points stay a team decision. Expect velocity to change over the first sprints, so use the first epics to measure the real effort, re-baseline velocity, and don't compare it with the old numbers.</p></details>
+  <details><summary>Do we still need a Scrum Master?</summary><p>Yes. The accountability for an effective team and a healthy process stays. The Scrum Master is the <b>flow lead</b> and runs no Azimuth commands: they facilitate refinement, the story session and team decisions, watch the board (review queue, gates waiting for humans, blocked stories), run the prep checklist and the weekly AI Clinic, and approve a DoR exception together with the PO and TA. See <a href="#roles">§3</a>.</p></details>
+  <details><summary>I'm QA and I've never written Java. Can I drive an epic?</summary><p>Yes, with support. Supervised mode pauses after every bolt, so you read each step. Pair with an experienced engineer on your first drive and let the AI explain the code first. Your test expertise is exactly what keeps the output honest.</p></details>
+  <details><summary>Can I fix a small thing in the PR by hand?</summary><p>Only trivial non-logic changes (typo, formatting, comment), committed visibly. Any fix commit on an open PR starts a new review round. Anything touching logic goes back to the AI so it gets verified at Verify.</p></details>
+  <details><summary>Which tests must a new feature run before the PR?</summary><p>Run <code>/create-test-cycle</code> for the story. It builds one Zephyr cycle from every <i>Approved & Automated</i> case labelled <code>CE_Mandatory</code> plus the ticket's own cases, then you run it. On top of that come the build's unit/integration tests and SonarQube. New cases need their Zephyr key first, because Playwright configs are named after it. See <a href="https://jmp.allianz.net/browse/ALCBD-136248">ALCBD-136248</a> for an example.</p></details>
+  <details><summary>The epic won't finish in the PI. What happens?</summary><p>The spec stays where it is and continues next PI. Merged stories stay merged, and an open PR moves to the next sprint like any story. Other options are Deferred, Cancelled or Spec Split, which we decide with the TA and PO.</p></details>
+
+  <div class="callout warn"><b>Open points to decide together (first Retro of PI24):</b>
+    <ol style="margin:6px 0 0">
+      <li>Design review-round cap: what number? (The dry run needed 8.)</li>
+      <li>Review capacity: how much per sprint, given two approvers per story PR?</li>
+      <li>Running <code>kb-enhance</code> on every PR: a separate KB PR, or inside the story PR? Who answers the greenlight: the driver, or the TA?</li>
+      <li>Who runs <code>/create-test-cycle</code> and the cycle before review: the driver, or the QA approver?</li>
+      <li>Who drives the pilot epic, and who pairs with them?</li>
+      <li>Who writes the end-to-end <code>TC-###</code> scenarios for a handoff spec? This is unknown in the book too ❓</li>
+      <li>Our flow for bugs/incidents and spikes, since they're outside the epic flow</li>
+      <li>Does a PO OK recorded on the PO's behalf count as evidence? The process owner has to confirm ❓</li>
+      <li>Houston: the workshop creates epics there, but does the epic analysis stay in the repo as the source of truth? ❓</li>
+    </ol></div>
+</section>
+
+</main>
+
+<footer>
+  CalcEng Team · New Way of Working proposal · PI24 · Draft v0.4: aligned with the CWB Azimuth onboarding book for the CWB build of Azimuth 6.69.3-cwb.8 + cwb-aidlc 1.1.2, not upstream Azimuth (Azimuth Introduction v6, Pre-PI v6, During PI — Sprint v6, Knowledge Setup v7, Guideline v9, Detailed Agenda of the Monday WoW v23; read on 2026-12-02) and with Retro input incorporated. The onboarding book is the source of truth; please give feedback in the next Retro.
+</footer>
+</body>
+</html>
